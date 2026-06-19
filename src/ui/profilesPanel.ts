@@ -11,6 +11,7 @@ import {
   setActiveProfile,
 } from '../db/profiles';
 import type { Profile, Requirement, Rule } from '../db/models';
+import { availableVersions } from '../hl7/dictionary';
 
 const REQUIREMENTS: Requirement[] = ['conditional', 'required', 'optional'];
 const REQ_LABEL: Record<Requirement, string> = {
@@ -66,6 +67,11 @@ export function initProfilesPanel(
       return;
     }
     const rules = await listRules(profile.id);
+    const versions = availableVersions();
+    const versionOptions =
+      `<option value="">Todas las versiones</option>` +
+      versions.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+
     const rows = rules
       .map(
         (r: Rule) => `
@@ -73,6 +79,7 @@ export function initProfilesPanel(
           <td class="num">${esc(r.structure_id)}</td>
           <td class="num">${esc(r.segment)}-${r.field}</td>
           <td><span class="badge st-${r.requirement === 'required' ? 'req-ok' : r.requirement === 'conditional' ? 'conditional' : 'opt-present'}">${REQ_LABEL[r.requirement]}</span></td>
+          <td>${r.version ? `<code>${esc(r.version)}</code>` : '<span class="muted">todas</span>'}</td>
           <td>${esc(r.note ?? '')}</td>
           <td><button class="rule-del ghost" data-id="${r.id}">✕</button></td>
         </tr>`,
@@ -81,14 +88,15 @@ export function initProfilesPanel(
 
     rulesArea.innerHTML = `
       <table class="rules-table">
-        <thead><tr><th>Estructura</th><th>Campo</th><th>Optionality</th><th>Nota</th><th></th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="5" class="empty">Sin reglas.</td></tr>'}</tbody>
+        <thead><tr><th>Estructura</th><th>Campo</th><th>Optionality</th><th>Versión</th><th>Nota</th><th></th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="6" class="empty">Sin reglas.</td></tr>'}</tbody>
       </table>
       <div class="rule-form">
         <input id="rule-structure" type="text" placeholder="Estructura (ADT_A01 o *)" value="*" />
         <input id="rule-segment" type="text" placeholder="Segmento (PID)" maxlength="3" />
         <input id="rule-field" type="number" min="1" placeholder="Campo #" />
         <select id="rule-req">${REQUIREMENTS.map((r) => `<option value="${r}">${REQ_LABEL[r]}</option>`).join('')}</select>
+        <select id="rule-version">${versionOptions}</select>
         <input id="rule-note" type="text" placeholder="Nota (opcional)" />
         <button id="rule-add">Agregar regla</button>
       </div>
@@ -109,6 +117,7 @@ export function initProfilesPanel(
         alert('Indica al menos segmento y numero de campo valido.');
         return;
       }
+      const versionVal = rulesArea.querySelector<HTMLSelectElement>('#rule-version')!.value;
       await addRule({
         profile_id: profile.id,
         structure_id: rulesArea.querySelector<HTMLInputElement>('#rule-structure')!.value.trim() || '*',
@@ -116,6 +125,7 @@ export function initProfilesPanel(
         field,
         requirement: rulesArea.querySelector<HTMLSelectElement>('#rule-req')!.value as Requirement,
         note: rulesArea.querySelector<HTMLInputElement>('#rule-note')!.value.trim() || null,
+        version: versionVal || null,
       });
       await renderRules(profile);
       onChange();

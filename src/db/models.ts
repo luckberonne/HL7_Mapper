@@ -21,6 +21,8 @@ export interface Rule {
   field: number;
   requirement: Requirement;
   note: string | null;
+  /** Version HL7 a la que aplica (p.ej. '2.5.1'), o null para todas. */
+  version: string | null;
 }
 
 /** Datos para crear una regla (sin id). */

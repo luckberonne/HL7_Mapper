@@ -80,6 +80,12 @@ async function createDatabase(): Promise<Database> {
   const stored = await idbLoad();
   const db = stored ? new SQL.Database(stored) : new SQL.Database();
   db.run(SCHEMA);
+  // Migracion: agrega columna version si la tabla ya existia sin ella.
+  const cols = db.exec('PRAGMA table_info(rules)');
+  const hasVersion = cols[0]?.values.some((row) => row[1] === 'version');
+  if (!hasVersion) {
+    db.run('ALTER TABLE rules ADD COLUMN version TEXT');
+  }
   return db;
 }
 

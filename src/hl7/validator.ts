@@ -32,8 +32,10 @@ class OverrideResolver {
   private specific = new Map<string, Requirement>();
   private wildcard = new Map<string, Requirement>();
 
-  constructor(rules: Rule[], structureId: string) {
+  constructor(rules: Rule[], structureId: string, messageVersion: string) {
     for (const rule of rules) {
+      // null = aplica a todas las versiones; caso contrario debe coincidir.
+      if (rule.version !== null && rule.version !== messageVersion) continue;
       const key = `${rule.segment.toUpperCase()}|${rule.field}`;
       if (rule.structure_id === structureId) {
         this.specific.set(key, rule.requirement);
@@ -150,7 +152,7 @@ export function analyzeIntegrity(
     );
   }
 
-  const overrides = new OverrideResolver(rules, message.structureId);
+  const overrides = new OverrideResolver(rules, message.structureId, version);
   if (overrides.hasAny) {
     warnings.push('Se aplico un perfil de campos condicionales activo.');
   }

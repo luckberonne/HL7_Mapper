@@ -50,7 +50,7 @@ export async function getActiveRules(): Promise<Rule[]> {
 
 export function addRule(rule: NewRule): Promise<number> {
   return execute(
-    'INSERT INTO rules (profile_id, structure_id, segment, field, requirement, note) VALUES (?, ?, ?, ?, ?, ?)',
+    'INSERT INTO rules (profile_id, structure_id, segment, field, requirement, note, version) VALUES (?, ?, ?, ?, ?, ?, ?)',
     [
       rule.profile_id,
       rule.structure_id || '*',
@@ -58,6 +58,7 @@ export function addRule(rule: NewRule): Promise<number> {
       rule.field,
       rule.requirement,
       rule.note,
+      rule.version ?? null,
     ],
   );
 }
