@@ -19,8 +19,21 @@ Todo se procesa en el navegador; no se envían datos a ningún servidor.
 - **Validador** (`src/hl7/validator.ts`): cruza el mensaje parseado con el diccionario y
   produce un `IntegrityReport`: segmentos requeridos ausentes, campos requeridos faltantes,
   opcionales, condicionales y un estado global `valid`.
-- La versión a validar se toma de **MSH-12**; si no está en el diccionario se usa `2.5.1`
-  como fallback y se muestra una advertencia.
+### Resolución de versión
+
+La versión a validar se toma de **MSH-12** (o del selector **Versión HL7** de la página
+principal, si se fuerza una manualmente):
+
+- Si la versión declarada existe en el diccionario (2.1 … 2.7.1), se usa tal cual.
+- Si es una versión HL7 publicada más nueva que el diccionario (**2.8, 2.8.1, 2.8.2, 2.9**)
+  o una intermedia no incluida, se valida contra la **versión soportada más cercana hacia
+  abajo** (p.ej. 2.9 → 2.7.1) y se muestra una advertencia. HL7 v2.x es retrocompatible
+  entre versiones, por lo que es la aproximación recomendada.
+- Si MSH-12 está vacío o no es una versión reconocible, se usa `2.5.1` por defecto con
+  advertencia.
+
+Cada versión del diccionario se **carga bajo demanda** (chunk separado), así que la app
+solo descarga la versión que realmente usa (~30–55 kB gzip) en lugar de las 10 (~4 MB).
 
 ## Scripts
 
@@ -37,7 +50,9 @@ La app tiene tres páginas con navegación por hash (`#/`, `#/perfiles`, `#/hist
 hace compatible con hosting estático (Vercel) sin configuración de rewrites. Router en
 [src/router.ts](src/router.ts), vistas en [src/views/](src/views/).
 
-- **Analizar** (`#/`): editor del mensaje, acciones, **selector del perfil activo** y el reporte.
+- **Analizar** (`#/`): editor del mensaje, acciones, **selector del perfil activo**,
+  **selector de versión HL7** (Auto = MSH-12, o forzar una versión concreta; la elección se
+  recuerda en `localStorage`) y el reporte.
 - **Perfiles** (`#/perfiles`): gestión completa de perfiles y reglas.
 - **Historial** (`#/historial`): lista de análisis; al hacer clic en una entrada se carga su
   mensaje en el editor de la página principal y se re-analiza.
@@ -78,4 +93,12 @@ salen de tu equipo. Capa en [src/db/](src/db/).
   diccionario base no codifica condicionalidad ni reglas complejas, ni valida tablas de códigos.
 - El diccionario de traducción cubre los campos más frecuentes; el resto usa sustitución por
   términos y puede no ser perfecto.
-- El diccionario HL7 soporta las versiones v2.1 … 2.7.1.
+- El diccionario HL7 local (`hl7-dictionary`) incluye las versiones v2.1 … 2.7.1. Las
+  versiones publicadas posteriores (2.8, 2.8.1, 2.8.2 y 2.9 — la última del estándar v2.x)
+  se validan contra 2.7.1 por retrocompatibilidad; los campos añadidos en esas versiones se
+  reportan como "(sin definicion)". El paquete alternativo activo (`hl7v2-dictionary`) solo
+  agrega 2.8, pesa ~4 MB y está orientado a Node 20+, por lo que no se migró.
+
+## Requisitos
+
+- Node.js >= 20.19 (requerido por Vite 8).
