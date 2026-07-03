@@ -89,7 +89,9 @@ export interface MissingSegment {
 
 export interface IntegrityReport {
   version: string;            // version usada para validar
-  versionFallback: boolean;   // true si se uso una version por defecto
+  versionFallback: boolean;   // true si no se pudo usar exactamente la declarada
+  declaredVersion: string;    // version declarada en MSH-12 (puede ser vacia)
+  versionForced: boolean;     // true si el usuario forzo la version manualmente
   messageType: string;
   triggerEvent: string;
   structureId: string;

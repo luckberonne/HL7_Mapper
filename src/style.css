@@ -37,6 +37,12 @@ body {
 .app-nav a:hover { color: var(--text); }
 .app-nav a.active { color: var(--accent); border-bottom-color: var(--accent); }
 
+/* Fila con los selectores de perfil y version (pagina principal) */
+.selectors-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: stretch; }
+.selectors-row > #profile-selector { flex: 1 1 320px; min-width: 0; }
+.selectors-row > #version-selector { flex: 0 1 auto; }
+.selectors-row .selector-bar { height: calc(100% - 16px); }
+
 /* Barra del selector de perfil activo (pagina principal) */
 .selector-bar {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;

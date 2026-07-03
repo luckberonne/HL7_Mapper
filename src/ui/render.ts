@@ -64,7 +64,14 @@ function renderSummary(parsed: ParsedMessage, r: IntegrityReport): string {
     ? '<span class="status-badge ok">INTEGRO</span>'
     : '<span class="status-badge bad">INCOMPLETO</span>';
 
-  const versionNote = r.versionFallback ? ` <span class="hint">(fallback)</span>` : '';
+  let versionNote = '';
+  if (r.versionForced) {
+    versionNote = ` <span class="hint">(forzada${r.declaredVersion && r.declaredVersion !== r.version ? `, declarada ${escapeHtml(r.declaredVersion)}` : ''})</span>`;
+  } else if (r.versionFallback) {
+    versionNote = r.declaredVersion
+      ? ` <span class="hint">(declarada ${escapeHtml(r.declaredVersion)})</span>`
+      : ` <span class="hint">(fallback)</span>`;
+  }
 
   return `
     <section class="summary">

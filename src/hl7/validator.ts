@@ -10,8 +10,11 @@ import type {
 import {
   getMessageDef,
   getSegmentDef,
+  loadVersion,
+  NEWER_HL7_VERSIONS,
   OPT_REQUIRED,
   resolveVersion,
+  SUPPORTED_VERSIONS,
   type FieldDef,
 } from './dictionary';
 import type { Requirement, Rule } from '../db/models';
@@ -137,18 +140,50 @@ function buildSegmentReport(
   };
 }
 
+export interface AnalyzeOptions {
+  /** Version del diccionario elegida manualmente por el usuario (anula MSH-12). */
+  forcedVersion?: string;
+}
+
 /** Analiza la integridad de un mensaje HL7 parseado, aplicando reglas de perfil. */
-export function analyzeIntegrity(
+export async function analyzeIntegrity(
   message: ParsedMessage,
   rules: Rule[] = [],
-): IntegrityReport {
+  options: AnalyzeOptions = {},
+): Promise<IntegrityReport> {
   const warnings: string[] = [];
-  const { version, fallback } = resolveVersion(message.declaredVersion);
-  if (fallback) {
+  const resolution = resolveVersion(message.declaredVersion, options.forcedVersion);
+  const { version, fallback } = resolution;
+  await loadVersion(version);
+
+  if (resolution.forced && fallback) {
     warnings.push(
-      message.declaredVersion
-        ? `Version "${message.declaredVersion}" no esta en el diccionario; se valido contra ${version}.`
-        : `El mensaje no declara version (MSH-12); se valido contra ${version}.`,
+      `Version del diccionario forzada manualmente a ${version}` +
+        (message.declaredVersion ? ` (el mensaje declara "${message.declaredVersion}" en MSH-12).` : '.'),
+    );
+  } else if (fallback) {
+    if (resolution.mappedFrom && resolution.newer) {
+      warnings.push(
+        `La version declarada "${resolution.mappedFrom}" es mas nueva que el diccionario local ` +
+          `(cubre hasta ${SUPPORTED_VERSIONS[SUPPORTED_VERSIONS.length - 1]}); se valido contra ${version}, ` +
+          `la mas cercana. HL7 v2.x es retrocompatible entre versiones.`,
+      );
+    } else if (resolution.mappedFrom) {
+      warnings.push(
+        `Version "${resolution.mappedFrom}" no esta en el diccionario; se valido contra ${version} (la mas cercana).`,
+      );
+    } else {
+      warnings.push(
+        message.declaredVersion
+          ? `Version "${message.declaredVersion}" no es una version HL7 v2.x reconocida; se valido contra ${version}.`
+          : `El mensaje no declara version (MSH-12); se valido contra ${version}.`,
+      );
+    }
+  }
+  if (message.declaredVersion && NEWER_HL7_VERSIONS.includes(message.declaredVersion) && resolution.forced) {
+    warnings.push(
+      `El mensaje declara HL7 ${message.declaredVersion}; el diccionario local cubre hasta ` +
+        `${SUPPORTED_VERSIONS[SUPPORTED_VERSIONS.length - 1]}.`,
     );
   }
 
@@ -268,6 +303,8 @@ export function analyzeIntegrity(
   return {
     version,
     versionFallback: fallback,
+    declaredVersion: message.declaredVersion,
+    versionForced: resolution.forced,
     messageType: message.messageType,
     triggerEvent: message.triggerEvent,
     structureId: message.structureId,

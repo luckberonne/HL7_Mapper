@@ -5,6 +5,7 @@ import { analyzeIntegrity } from '../hl7/validator';
 import { renderError, renderReport } from '../ui/render';
 import { buildExportPayload, downloadJson } from '../ui/download';
 import { initProfileSelector } from '../ui/profileSelector';
+import { initVersionSelector } from '../ui/versionSelector';
 import { getActiveRules } from '../db/profiles';
 import { addHistory } from '../db/history';
 import { state } from '../state';
@@ -27,7 +28,10 @@ export function mountMainView(container: HTMLElement): void {
       </div>
     </section>
 
-    <div id="profile-selector"></div>
+    <div class="selectors-row">
+      <div id="profile-selector"></div>
+      <div id="version-selector"></div>
+    </div>
     <section id="report" class="report"></section>
   `;
 
@@ -44,6 +48,10 @@ export function mountMainView(container: HTMLElement): void {
   input.value = state.currentMessage;
 
   initProfileSelector(container.querySelector<HTMLElement>('#profile-selector')!, () => {
+    if (input.value.trim()) void analyze(false);
+  });
+
+  initVersionSelector(container.querySelector<HTMLElement>('#version-selector')!, () => {
     if (input.value.trim()) void analyze(false);
   });
 
@@ -64,7 +72,9 @@ export function mountMainView(container: HTMLElement): void {
     try {
       const rules = await getActiveRules();
       const parsed = parseMessage(text);
-      const report = analyzeIntegrity(parsed, rules);
+      const report = await analyzeIntegrity(parsed, rules, {
+        forcedVersion: state.forcedVersion ?? undefined,
+      });
       state.lastParsed = parsed;
       state.lastReport = report;
       renderReport(reportEl, parsed, report);
