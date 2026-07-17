@@ -13,9 +13,10 @@ Todo se procesa en el navegador; no se envían datos a ningún servidor.
   repeticiones → componentes → subcomponentes usando los delimitadores declarados en MSH
   (con el caso especial de MSH-1/MSH-2).
 - **Diccionario** [`hl7-dictionary`](https://www.npmjs.com/package/hl7-dictionary)
-  (`src/hl7/dictionary.ts`): aporta la metadata de cada campo (`opt`: 0=opcional,
-  1=requerido, 2=condicional), nombres, tipos de dato y la estructura de cada mensaje
-  (segmentos requeridos vía `min`).
+  (`src/hl7/dictionary.ts`): aporta la metadata de cada campo (`opt`: 1=opcional,
+  2=requerido; el diccionario base no distingue "condicional", eso lo aportan los
+  perfiles), nombres, tipos de dato y la estructura de cada mensaje (segmentos
+  requeridos vía `min`).
 - **Validador** (`src/hl7/validator.ts`): cruza el mensaje parseado con el diccionario y
   produce un `IntegrityReport`: segmentos requeridos ausentes, campos requeridos faltantes,
   opcionales, condicionales y un estado global `valid`.
